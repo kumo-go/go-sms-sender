@@ -1,34 +1,53 @@
 name: Go
 
 on:
-  - push
-  - pull_request
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
 
 jobs:
-
   test:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v2
-        with:
-          go-version: 1.17
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/checkout@v2
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.17'
+          cache: true
+
       - name: Run Unit tests
         run: go test -v ./...
 
   semantic-release:
-    needs: [ test ]
+    needs: [test]
+    if: github.repository == 'kumo-go/go-sms-sender' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    steps:
 
-      - uses: actions/checkout@v2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install semantic-release
+        run: npm install --no-save semantic-release@17.2.4
+
       - name: Run semantic-release
-        if: github.repository == 'kumo-go/go-sms-sender' && github.event_name == 'push'
-        run: |
-          npm install --save-dev semantic-release@17.2.4
-          npx semantic-release
+        run: npx semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
